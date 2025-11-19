@@ -1,33 +1,67 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.UI;
 
-public class VolumeControle : MonoBehaviour
+public class ControleDeAudio : MonoBehaviour
 {
-    public AudioMixer mixer;
-    public Slider musicaSlider;
-    public Slider sfxSlider;
-    public Slider uiSlider;
+    public AudioMixer audioMixer;
+    public TMP_Text texto;
+    public Slider slider;
+
+    float masterVolume;
+
+    // --- ADICIONADO ---
+    private static ControleDeAudio instance;
+    void Awake()
+    {
+        if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+    // ------------------
 
     void Start()
     {
-        musicaSlider.onValueChanged.AddListener(SetMusicaVolume);
-        sfxSlider.onValueChanged.AddListener(SetSFXVolume);
-        uiSlider.onValueChanged.AddListener(SetUIVolume);
+        masterVolume = 0f;
+        slider.value = masterVolume;
+        audioMixer.SetFloat("Master", masterVolume);
+
+        AtualizarTexto();
     }
 
-    public void SetMusicaVolume(float valor)
+    void Update()
     {
-        mixer.SetFloat("MUSICA_VOL", Mathf.Log10(valor) * 20);
+        if (Input.GetKeyDown(KeyCode.A))
+            slider.value += 1f;
+
+        if (Input.GetKeyDown(KeyCode.S))
+            slider.value -= 1f;
+
+        masterVolume = slider.value;
+
+        AtualizarVolume();
+        AtualizarTexto();
     }
 
-    public void SetSFXVolume(float valor)
+    void AtualizarVolume()
     {
-        mixer.SetFloat("SFX_VOL", Mathf.Log10(valor) * 20);
+        if (masterVolume <= -20f)
+            audioMixer.SetFloat("Master", -80f);
+        else
+            audioMixer.SetFloat("Master", masterVolume);
     }
 
-    public void SetUIVolume(float valor)
+    void AtualizarTexto()
     {
-        mixer.SetFloat("UI_VOL", Mathf.Log10(valor) * 20);
+        float porcentagem = Mathf.InverseLerp(-20f, 0f, masterVolume) * 100f;
+        porcentagem = Mathf.Clamp(porcentagem, 0, 100);
+
+        texto.text = $"Música: {porcentagem:F0}%";
     }
 }
